@@ -1,0 +1,767 @@
+﻿
+@model Ecommerce.ViewModels.OrderViewModel
+
+@{
+    ViewData["Title"] = "Order Details";
+
+    string GetOrderStatusClass(Ecommerce.Models.OrderStatus status)
+    {
+        return status switch
+        {
+            Ecommerce.Models.OrderStatus.Pending => "status-pending",
+            Ecommerce.Models.OrderStatus.Confirmed => "status-confirmed",
+            Ecommerce.Models.OrderStatus.Processing => "status-processing",
+            Ecommerce.Models.OrderStatus.Shipped => "status-shipped",
+            Ecommerce.Models.OrderStatus.Delivered => "status-delivered",
+            _ => "status-cancelled"
+        };
+    }
+
+
+    string GetPaymentStatusClass(string paymentStatus)
+    {
+        return paymentStatus.ToLower() switch
+        {
+            "paid" => "payment-paid",
+            "unpaid" => "payment-unpaid",
+            _ => "payment-pending"
+        };
+    }
+
+}
+
+<style>
+    :root {
+        --bc-green: #0b382b;
+        --bc-dark: #06291f;
+        --bc-cream: #f5f0d9;
+        --bc-orange: #e9a13b;
+        --bc-muted: #77847d;
+        --bc-border: #e8ebe7;
+        --bc-background: #fafbf9;
+    }
+
+    .order-details-page {
+        background: var(--bc-background);
+        min-height: 80vh;
+        padding: 30px 0 45px;
+    }
+
+    .order-content {
+        max-width: 1200px;
+        margin: auto;
+        padding: 0 18px;
+    }
+
+    /* Header */
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-bottom: 24px;
+    }
+
+    .page-header h2 {
+        color: var(--bc-green);
+        font-size: 24px;
+        font-weight: 700;
+        margin-bottom: 5px;
+    }
+
+    .page-header p {
+        color: var(--bc-muted);
+        font-size: 13px;
+        margin: 0;
+    }
+
+    .back-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        text-decoration: none;
+        color: var(--bc-green);
+        background: #fff;
+        border: 1px solid #dce5df;
+        border-radius: 5px;
+        padding: 8px 13px;
+        font-size: 12px;
+        font-weight: 600;
+        transition: .2s;
+    }
+
+    .back-btn:hover {
+        background: var(--bc-green);
+        color: #fff;
+        border-color: var(--bc-green);
+    }
+
+    /* Alerts */
+    .custom-alert {
+        border: none;
+        border-radius: 6px;
+        font-size: 13px;
+        padding: 12px 15px;
+    }
+
+    /* Main layout */
+    .details-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
+        gap: 20px;
+        align-items: start;
+    }
+
+    .details-column {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        min-width: 0;
+    }
+
+    /* Panels */
+    .details-panel {
+        background: #fff;
+        border: 1px solid var(--bc-border);
+        border-radius: 8px;
+        overflow: hidden;
+    }
+
+    .panel-header {
+        padding: 16px 19px;
+        border-bottom: 1px solid var(--bc-border);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .panel-header h5 {
+        color: var(--bc-green);
+        font-size: 15px;
+        font-weight: 700;
+        margin: 0;
+    }
+
+    .panel-header p {
+        color: var(--bc-muted);
+        font-size: 11px;
+        margin: 4px 0 0;
+    }
+
+    .panel-body {
+        padding: 18px 19px;
+    }
+
+    /* Customer information */
+    .order-reference {
+        background: var(--bc-cream);
+        color: var(--bc-green);
+        border-radius: 5px;
+        padding: 6px 10px;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .info-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px 15px;
+    }
+
+    .info-item small {
+        display: block;
+        color: var(--bc-muted);
+        font-size: 11px;
+        margin-bottom: 5px;
+    }
+
+    .info-item strong {
+        display: block;
+        color: #34473d;
+        font-size: 13px;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    .notes-section {
+        margin-top: 19px;
+        padding: 12px;
+        background: #fafbf9;
+        border-left: 3px solid var(--bc-orange);
+        border-radius: 3px;
+    }
+
+    .notes-section small {
+        color: var(--bc-muted);
+        font-size: 11px;
+        display: block;
+        margin-bottom: 5px;
+    }
+
+    .notes-section p {
+        color: #34473d;
+        font-size: 12px;
+        margin: 0;
+    }
+
+    /* Products table */
+    .products-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 0;
+    }
+
+    .products-table thead {
+        background: #f8faf8;
+    }
+
+    .products-table th {
+        color: var(--bc-muted);
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .3px;
+        padding: 12px 14px;
+        white-space: nowrap;
+        border-bottom: 1px solid var(--bc-border);
+    }
+
+    .products-table td {
+        color: #34473d;
+        font-size: 12px;
+        padding: 13px 14px;
+        border-bottom: 1px solid #eef0ed;
+    }
+
+    .products-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+
+    .product-name {
+        color: var(--bc-green);
+        font-weight: 600;
+    }
+
+    .product-price {
+        white-space: nowrap;
+    }
+
+    .product-total {
+        color: var(--bc-green);
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    /* Payment summary */
+    .summary-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 9px 0;
+        border-bottom: 1px solid #f0f1ef;
+        color: var(--bc-muted);
+        font-size: 12px;
+    }
+
+    .summary-row strong {
+        color: #34473d;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .summary-total {
+        background: var(--bc-cream);
+        border-radius: 5px;
+        padding: 12px;
+        margin: 12px 0;
+        border: none;
+    }
+
+    .summary-total span {
+        color: var(--bc-green);
+        font-weight: 700;
+    }
+
+    .summary-total strong {
+        color: var(--bc-green);
+        font-size: 17px;
+        font-weight: 700;
+    }
+
+    .balance-row {
+        padding-top: 12px;
+        border-bottom: none;
+    }
+
+    .balance-row strong {
+        color: #b87518;
+        font-size: 14px;
+        font-weight: 700;
+    }
+
+    /* Status badges */
+    .status-badge,
+    .payment-badge {
+        display: inline-block;
+        padding: 5px 9px;
+        border-radius: 4px;
+        font-size: 10px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .status-pending,
+    .payment-pending {
+        background: #fff3dc;
+        color: #98620c;
+    }
+
+    .status-confirmed {
+        background: #e8f1fb;
+        color: #315f91;
+    }
+
+    .status-processing {
+        background: #eeeafa;
+        color: #6752a1;
+    }
+
+    .status-shipped {
+        background: #e7f3f1;
+        color: #28766b;
+    }
+
+    .status-delivered,
+    .payment-paid {
+        background: #e7f2e9;
+        color: #347047;
+    }
+
+    .status-cancelled,
+    .payment-unpaid {
+        background: #fbe9e7;
+        color: #a5443c;
+    }
+
+    /* Order update */
+    .current-status {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        background: #fafbf9;
+        border: 1px solid var(--bc-border);
+        border-radius: 5px;
+        padding: 11px 12px;
+        margin-bottom: 17px;
+    }
+
+    .current-status span:first-child {
+        color: var(--bc-muted);
+        font-size: 12px;
+    }
+
+    /* Navbar */
+    .products-nav {
+        background: #0b382b !important;
+        border: 1px solid #174b3b;
+        border-radius: 10px;
+        padding: 10px 17px;
+        box-shadow: 0 5px 18px rgba(0, 0, 0, 0.12);
+    }
+
+        .products-nav .navbar-brand {
+            font-size: 1.2rem;
+            letter-spacing: -.5px;
+        }
+
+        .products-nav .nav-link {
+            color: #d6e5dc !important;
+            font-size: .85rem;
+            font-weight: 600;
+            padding: 9px 11px;
+            border-radius: 6px;
+            transition: all .2s ease;
+        }
+
+            .products-nav .nav-link:hover,
+            .products-nav .nav-link.active {
+                background: #174b3b;
+                color: #ffffff !important;
+            }
+
+            .products-nav .nav-link.text-warning {
+                color: #e9a13b !important;
+            }
+
+            .products-nav .nav-link.text-danger {
+                color: #ffb4a9 !important;
+            }
+
+        .products-nav .navbar-toggler {
+            border-color: #6d8b7d;
+        }
+
+            .products-nav .navbar-toggler:focus {
+                box-shadow: none;
+            }
+
+
+    .form-label {
+        color: #34473d;
+        font-size: 12px;
+        font-weight: 600;
+        margin-bottom: 7px;
+    }
+
+    .form-select {
+        border: 1px solid #dce5df;
+        border-radius: 5px;
+        font-size: 12px;
+        padding: 10px 12px;
+        color: #34473d;
+        box-shadow: none !important;
+    }
+
+    .form-select:focus {
+        border-color: var(--bc-green);
+    }
+
+    .update-btn {
+        width: 100%;
+        background: var(--bc-green);
+        color: #fff;
+        border: 1px solid var(--bc-green);
+        border-radius: 5px;
+        padding: 10px;
+        font-size: 12px;
+        font-weight: 600;
+        transition: .2s;
+    }
+
+    .update-btn:hover {
+        background: var(--bc-dark);
+        border-color: var(--bc-dark);
+        color: #fff;
+    }
+
+    .completed-message {
+        background: #eaf2ed;
+        color: var(--bc-green);
+        border: 1px solid #d8e6dc;
+        border-radius: 5px;
+        padding: 12px;
+        font-size: 12px;
+        margin: 0;
+    }
+
+    /* Responsive */
+    @@media (max-width: 768px) {
+        .details-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .page-header h2 {
+            font-size: 21px;
+        }
+    }
+
+    @@media (max-width: 480px) {
+        .order-details-page {
+            padding: 20px 0 30px;
+        }
+
+        .order-content {
+            padding: 0 12px;
+        }
+
+        .panel-header,
+        .panel-body {
+            padding: 14px;
+        }
+
+        .info-grid {
+            gap: 14px 10px;
+        }
+
+        .products-table th,
+        .products-table td {
+            padding: 10px;
+        }
+    }
+</style>
+
+<div class="order-details-page">
+    <div class="order-content">
+
+        <!-- Page Header -->
+        <div class="page-header">
+            <div>
+                <h2>Order Details</h2>
+                <p>View customer information, products and order progress.</p>
+            </div>
+
+            <a asp-action="Index" class="back-btn">
+                <span>&larr;</span> Back to Orders
+            </a>
+        </div>
+
+        <!-- Notifications -->
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success custom-alert">
+                @TempData["Success"]
+            </div>
+        }
+
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger custom-alert">
+                @TempData["Error"]
+            </div>
+        }
+
+        <div class="details-grid">
+
+            <!-- LEFT COLUMN -->
+            <div class="details-column">
+
+                <!-- Customer Order Information -->
+                <div class="details-panel">
+                    <div class="panel-header">
+                        <div>
+                            <h5>Customer's Order</h5>
+                            <p>Order and delivery information</p>
+                        </div>
+
+                        <span class="order-reference">
+                            #@Model.OrderNumber
+                        </span>
+                    </div>
+
+                    <div class="panel-body">
+
+                        <div class="info-grid">
+
+                            <div class="info-item">
+                                <small>Order Number</small>
+                                <strong>@Model.OrderNumber</strong>
+                            </div>
+
+                            <div class="info-item">
+                                <small>Order Date</small>
+                                <strong>
+                                    @Model.OrderDate.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")
+                                </strong>
+                            </div>
+
+                            <div class="info-item">
+                                <small>Customer Phone</small>
+                                <strong>@Model.CustomerPhone</strong>
+                            </div>
+
+                            <div class="info-item">
+                                <small>Delivery Address</small>
+                                <strong>@Model.DeliveryAddress</strong>
+                            </div>
+
+                        </div>
+
+                        <div class="notes-section">
+                            <small>Order Notes</small>
+                            <p>@(string.IsNullOrWhiteSpace(Model.Notes) ? "No additional notes" : Model.Notes)</p>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Products Ordered -->
+                <div class="details-panel">
+                    <div class="panel-header">
+                        <div>
+                            <h5>Products Ordered</h5>
+                            <p>Items included in this order</p>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="products-table">
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th>Qty</th>
+                                    <th>Unit Price</th>
+                                    <th>Total</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                @if (Model.OrderItems != null && Model.OrderItems.Any())
+                                {
+                                    @foreach (var item in Model.OrderItems)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <span class="product-name">
+                                                    @item.ProductName
+                                                </span>
+                                            </td>
+
+                                            <td>@item.Quantity</td>
+
+                                            <td class="product-price">
+                                                GH₵ @item.UnitPrice.ToString("N2")
+                                            </td>
+
+                                            <td class="product-total">
+                                                GH₵ @item.TotalPrice.ToString("N2")
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="4" class="text-center text-muted py-4">
+                                            No products found for this order.
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- RIGHT COLUMN -->
+            <div class="details-column">
+
+                <!-- Payment Summary -->
+                <div class="details-panel">
+                    <div class="panel-header">
+                        <div>
+                            <h5>Payment Summary</h5>
+                            <p>Order payment breakdown</p>
+                        </div>
+
+
+                        <span class="payment-badge @GetPaymentStatusClass(Model.PaymentStatus.ToString())">
+                            @Model.PaymentStatus
+                        </span>
+
+                    </div>
+
+                    <div class="panel-body">
+
+                        <div class="summary-row">
+                            <span>Subtotal</span>
+                            <strong>GH₵ @Model.SubTotal.ToString("N2")</strong>
+                        </div>
+
+                        <div class="summary-row">
+                            <span>Delivery Fee</span>
+                            <strong>GH₵ @Model.DeliveryFee.ToString("N2")</strong>
+                        </div>
+
+                        <div class="summary-row summary-total">
+                            <span>Grand Total</span>
+                            <strong>GH₵ @Model.GrandTotal.ToString("N2")</strong>
+                        </div>
+
+                        <div class="summary-row">
+                            <span>Amount Paid</span>
+                            <strong>GH₵ @Model.AmountPaid.ToString("N2")</strong>
+                        </div>
+
+                        <div class="summary-row balance-row">
+                            <span>Outstanding Balance</span>
+                            <strong>GH₵ @Model.Balance.ToString("N2")</strong>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Update Order Status -->
+                <div class="details-panel">
+                    <div class="panel-header">
+                        <div>
+                            <h5>Update Order Status</h5>
+                            <p>Manage the customer's order progress</p>
+                        </div>
+                    </div>
+
+                    <div class="panel-body">
+
+                        <div class="current-status">
+                            <span>Current Status</span>
+
+                            <span class="status-badge @GetOrderStatusClass(Model.Status)">
+                                @Model.Status
+                            </span>
+                        </div>
+
+                        @if (Model.Status != Ecommerce.Models.OrderStatus.Delivered &&
+                             Model.Status != Ecommerce.Models.OrderStatus.Cancelled)
+                        {
+                            <form asp-action="UpdateStatus" method="post">
+
+                                @Html.AntiForgeryToken()
+
+                                <input type="hidden"
+                                       name="id"
+                                       value="@Model.OrderId" />
+
+                                <label class="form-label" for="status">
+                                    Select Next Status
+                                </label>
+
+                                <select name="status"
+                                        id="status"
+                                        class="form-select mb-3"
+                                        required>
+
+                                    @if (Model.Status == Ecommerce.Models.OrderStatus.Pending)
+                                    {
+                                        <option value="Confirmed">Confirmed</option>
+                                    }
+                                    else if (Model.Status == Ecommerce.Models.OrderStatus.Confirmed)
+                                    {
+                                        <option value="Processing">Processing</option>
+                                    }
+                                    else if (Model.Status == Ecommerce.Models.OrderStatus.Processing)
+                                    {
+                                        <option value="Shipped">Shipped</option>
+                                    }
+                                    else if (Model.Status == Ecommerce.Models.OrderStatus.Shipped)
+                                    {
+                                        <option value="Delivered">Delivered</option>
+                                    }
+
+                                </select>
+
+                                <button type="submit" class="update-btn">
+                                    Update Order Status
+                                </button>
+
+                            </form>
+                        }
+                        else
+                        {
+                            <p class="completed-message">
+                                This order is @Model.Status and cannot be advanced.
+                            </p>
+                        }
+
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+</div>

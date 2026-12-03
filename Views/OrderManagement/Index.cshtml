@@ -1,0 +1,624 @@
+﻿@model Ecommerce.ViewModels.OrderDashboardViewModel
+
+@{
+    ViewData["Title"] = "Order Dashboard";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    string GetStatusClass(Ecommerce.Models.OrderStatus status)
+    {
+        return status switch
+        {
+            Ecommerce.Models.OrderStatus.Pending => "status-pending",
+            Ecommerce.Models.OrderStatus.Confirmed => "status-confirmed",
+            Ecommerce.Models.OrderStatus.Processing => "status-processing",
+            Ecommerce.Models.OrderStatus.Shipped => "status-shipped",
+            Ecommerce.Models.OrderStatus.Delivered => "status-delivered",
+            _ => "status-cancelled"
+        };
+    }
+}
+
+<style>
+    :root {
+        --bc-green: #0b382b;
+        --bc-dark: #06291f;
+        --bc-cream: #f5f0d9;
+        --bc-orange: #e9a13b;
+        --bc-muted: #77847d;
+        --bc-border: #e8ebe7;
+        --bc-background: #fafbf9;
+    }
+
+    .dashboard-container {
+        background: var(--bc-background);
+        min-height: 75vh;
+        padding: 28px 0 45px;
+    }
+
+    .dashboard-content {
+        max-width: 1200px;
+        margin: auto;
+        padding: 0 20px;
+    }
+
+    /* Header */
+    .dashboard-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 15px;
+        margin-bottom: 24px;
+        flex-wrap: wrap;
+    }
+
+    .dashboard-heading h2 {
+        color: var(--bc-green);
+        font-size: 24px;
+        font-weight: 700;
+        margin: 0 0 5px;
+    }
+
+    .dashboard-heading p {
+        color: var(--bc-muted);
+        font-size: 13px;
+        margin: 0;
+    }
+
+    .dashboard-date {
+        background: var(--bc-cream);
+        color: var(--bc-green);
+        padding: 8px 13px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    /* Statistics */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        margin-bottom: 25px;
+    }
+
+    .stat-card {
+        background: #fff;
+        border: 1px solid var(--bc-border);
+        border-radius: 8px;
+        padding: 16px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        transition: border-color .2s ease, transform .2s ease;
+    }
+
+        .stat-card:hover {
+            border-color: #d3dfd7;
+            transform: translateY(-2px);
+        }
+
+    .stat-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 7px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+        .stat-icon svg {
+            width: 19px;
+            height: 19px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 1.8;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+    .icon-green {
+        background: #eaf2ed;
+        color: var(--bc-green);
+    }
+
+    .icon-orange {
+        background: #fbf1df;
+        color: #b87518;
+    }
+
+    .icon-cream {
+        background: var(--bc-cream);
+        color: var(--bc-green);
+    }
+
+    .icon-dark {
+        background: #e4ece7;
+        color: var(--bc-dark);
+    }
+
+    .stat-info small {
+        display: block;
+        color: var(--bc-muted);
+        font-size: 11px;
+        font-weight: 600;
+        margin-bottom: 4px;
+    }
+
+    .stat-info h3 {
+        color: var(--bc-green);
+        font-size: 21px;
+        font-weight: 700;
+        margin: 0;
+    }
+
+    .stat-info .currency {
+        font-size: 17px;
+    }
+
+    /* Orders section */
+    .orders-panel {
+        background: #fff;
+        border: 1px solid var(--bc-border);
+        border-radius: 8px;
+        overflow: hidden;
+    }
+
+    .orders-panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 17px 19px;
+        border-bottom: 1px solid var(--bc-border);
+        gap: 12px;
+    }
+
+        .orders-panel-header h5 {
+            color: var(--bc-green);
+            font-size: 16px;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .orders-panel-header p {
+            color: var(--bc-muted);
+            font-size: 12px;
+            margin: 4px 0 0;
+        }
+
+    .view-all-btn {
+        display: inline-block;
+        text-decoration: none;
+        color: var(--bc-green);
+        border: 1px solid #dce5df;
+        border-radius: 5px;
+        padding: 7px 12px;
+        font-size: 12px;
+        font-weight: 600;
+        transition: all .2s ease;
+        white-space: nowrap;
+    }
+
+        .view-all-btn:hover {
+            background: var(--bc-green);
+            color: #fff;
+            border-color: var(--bc-green);
+        }
+
+    .table-responsive {
+        width: 100%;
+    }
+
+    .orders-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 0;
+    }
+
+        .orders-table thead {
+            background: #f8faf8;
+        }
+
+        .orders-table th {
+            color: #718078;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .35px;
+            padding: 12px 17px;
+            white-space: nowrap;
+            border-bottom: 1px solid var(--bc-border);
+        }
+
+        .orders-table td {
+            color: #35483e;
+            font-size: 12px;
+            padding: 14px 17px;
+            border-bottom: 1px solid #eef0ed;
+            vertical-align: middle;
+        }
+
+        .orders-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .orders-table tbody tr:hover {
+            background: #fcfdfb;
+        }
+
+    .order-number {
+        color: var(--bc-green);
+        font-weight: 700;
+    }
+
+    .order-date {
+        color: var(--bc-muted);
+        font-size: 11px;
+    }
+
+    .order-amount {
+        color: var(--bc-green);
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    /* Status badges */
+    .status-badge {
+        display: inline-block;
+        padding: 5px 9px;
+        border-radius: 4px;
+        font-size: 10px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .status-pending {
+        background: #fff3dc;
+        color: #98620c;
+    }
+
+    .status-confirmed {
+        background: #e8f1fb;
+        color: #315f91;
+    }
+
+    .status-processing {
+        background: #eeeafa;
+        color: #6752a1;
+    }
+
+    .status-shipped {
+        background: #e7f3f1;
+        color: #28766b;
+    }
+
+    .status-delivered {
+        background: #e7f2e9;
+        color: #347047;
+    }
+
+    .status-cancelled {
+        background: #fbe9e7;
+        color: #a5443c;
+    }
+
+    .payment-badge {
+        display: inline-block;
+        padding: 5px 8px;
+        border-radius: 4px;
+        background: var(--bc-cream);
+        color: var(--bc-green);
+        font-size: 10px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .payment-unpaid {
+        background: #fff0e8;
+        color: #a64f24;
+    }
+
+    .payment-paid {
+        background: #e7f2e9;
+        color: #347047;
+    }
+
+    .payment-pending {
+        background: #fff3dc;
+        color: #98620c;
+    }
+
+    /* Action button */
+    .details-btn {
+        display: inline-block;
+        color: var(--bc-green);
+        background: #edf3ef;
+        padding: 6px 10px;
+        border-radius: 4px;
+        text-decoration: none;
+        font-size: 11px;
+        font-weight: 600;
+        white-space: nowrap;
+        transition: all .2s ease;
+    }
+
+        .details-btn:hover {
+            color: #fff;
+            background: var(--bc-green);
+        }
+
+    /* Empty state */
+    .empty-orders {
+        text-align: center;
+        padding: 45px 15px;
+    }
+
+        .empty-orders svg {
+            width: 38px;
+            height: 38px;
+            color: #a3b3a9;
+            margin-bottom: 10px;
+        }
+
+        .empty-orders h6 {
+            color: var(--bc-green);
+            font-weight: 700;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+
+        .empty-orders p {
+            color: var(--bc-muted);
+            font-size: 12px;
+            margin: 0;
+        }
+
+    /* Responsive */
+    @@media (max-width: 992px) {
+        .stats-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @@media (max-width: 576px) {
+        .dashboard-container {
+            padding: 20px 0 30px;
+        }
+
+        .dashboard-content {
+            padding: 0 12px;
+        }
+
+        .dashboard-heading h2 {
+            font-size: 21px;
+        }
+
+        .stats-grid {
+            gap: 9px;
+        }
+
+        .stat-card {
+            padding: 12px 10px;
+            gap: 8px;
+        }
+
+        .stat-icon {
+            width: 32px;
+            height: 32px;
+        }
+
+            .stat-icon svg {
+                width: 16px;
+                height: 16px;
+            }
+
+        .stat-info h3 {
+            font-size: 18px;
+        }
+
+        .stat-info small {
+            font-size: 10px;
+        }
+
+        .orders-panel-header {
+            padding: 14px 12px;
+        }
+
+        .orders-table th,
+        .orders-table td {
+            padding: 11px 12px;
+        }
+    }
+</style>
+
+<div class="dashboard-container">
+    <div class="dashboard-content">
+
+        <!-- Dashboard Header -->
+        <div class="dashboard-header">
+            <div class="dashboard-heading">
+                <h2>Order Dashboard</h2>
+                <p>Overview of your Burger Club orders and sales.</p>
+            </div>
+
+            <div class="dashboard-date">
+                @DateTime.Now.ToString("dddd, dd MMMM yyyy")
+            </div>
+        </div>
+
+        <!-- Statistics -->
+        <div class="stats-grid">
+
+            <!-- Total Orders -->
+            <div class="stat-card">
+                <div class="stat-icon icon-green">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M6 2h12l2 5H4l2-5z" />
+                        <path d="M4 7v13h16V7" />
+                        <path d="M9 11h6" />
+                    </svg>
+                </div>
+                <div class="stat-info">
+                    <small>Total Orders</small>
+                    <h3>@Model.TotalOrders</h3>
+                </div>
+            </div>
+
+            <!-- Pending Orders -->
+            <div class="stat-card">
+                <div class="stat-icon icon-orange">
+                    <svg viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M12 7v5l3 2" />
+                    </svg>
+                </div>
+                <div class="stat-info">
+                    <small>Pending Orders</small>
+                    <h3>@Model.PendingOrders</h3>
+                </div>
+            </div>
+
+            <!-- Completed Orders -->
+            <div class="stat-card">
+                <div class="stat-icon icon-cream">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M5 12l4 4L19 6" />
+                        <circle cx="12" cy="12" r="10" />
+                    </svg>
+                </div>
+                <div class="stat-info">
+                    <small>Completed Orders</small>
+                    <h3>@Model.CompletedOrders</h3>
+                </div>
+            </div>
+
+            <!-- Total Revenue -->
+            <div class="stat-card">
+                <div class="stat-icon icon-dark">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M12 2v20" />
+                        <path d="M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+                    </svg>
+                </div>
+                <div class="stat-info">
+                    <small>Total Revenue</small>
+                    <h3 class="currency">GH₵ @Model.TotalRevenue.ToString("N2")</h3>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Recent Orders -->
+        <div class="orders-panel">
+
+            <div class="orders-panel-header">
+                <div>
+                    <h5>Recent Orders</h5>
+                    <p>Latest customer orders and their current status.</p>
+                </div>
+
+                <a asp-controller="OrderManagement"
+                   asp-action="Index"
+                   class="view-all-btn">
+                    View All Orders
+                </a>
+            </div>
+
+            @if (Model.RecentOrders != null && Model.RecentOrders.Any())
+            {
+                <div class="table-responsive">
+                    <table class="orders-table">
+                        <thead>
+                            <tr>
+                                <th>Order Number</th>
+                                <th>Order Date</th>
+                                <th>Customer Phone</th>
+                                <th>Amount</th>
+                                <th>Payment</th>
+                                <th>Order Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @foreach (var order in Model.RecentOrders)
+                            {
+                                <tr>
+                                    <td>
+                                        <span class="order-number">
+                                            #@order.OrderNumber
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        <span class="order-date">
+                                            @order.OrderDate.ToString("dd MMM yyyy")
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        @order.CustomerPhone
+                                    </td>
+
+                                    <td>
+                                        <span class="order-amount">
+                                            GH₵ @order.GrandTotal.ToString("N2")
+                                        </span>
+                                    </td>
+
+                                    <td>
+
+                                        @{
+                                            var paymentClass = order.PaymentStatus.ToString().ToLower() switch
+                                            {
+                                                "paid" => "payment-paid",
+                                                "unpaid" => "payment-unpaid",
+                                                _ => "payment-pending"
+                                            };
+                                        }
+
+                                        <span class="payment-badge @paymentClass">
+                                            @order.PaymentStatus
+                                        </span>
+
+                                    </td>
+
+                                    <td>
+                                        <span class="status-badge @GetStatusClass(order.Status)">
+                                            @order.Status
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        <a asp-controller="OrderManagement"
+                                           asp-action="Details"
+                                           asp-route-id="@order.OrderId"
+                                           class="details-btn">
+                                            View Details
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="empty-orders">
+                    <svg viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="1.5">
+                        <path d="M6 2h12l2 5H4l2-5z" />
+                        <path d="M4 7v13h16V7" />
+                        <path d="M9 11h6" />
+                    </svg>
+
+                    <h6>No Orders Yet</h6>
+                    <p>Customer orders will appear here once they start coming in.</p>
+                </div>
+            }
+
+        </div>
+
+    </div>
+</div>

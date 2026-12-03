@@ -1,0 +1,302 @@
+﻿@model List<Ecommerce.ViewModels.ProductViewModel>
+
+@{
+    ViewData["Title"] = "Shop";
+}
+
+<div class="container-fluid shop-container mt-4 mb-5">
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["Success"]
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">
+            @TempData["Error"]
+        </div>
+    }
+
+    @if (Model == null || !Model.Any())
+    {
+        <div class="alert alert-info text-center">
+            No products are currently available.
+        </div>
+    }
+    else
+    {
+        <div class="row">
+
+            @foreach (var product in Model)
+            {
+                <div class="col-6 col-md-4 col-lg-3 mb-5">
+
+                    <div class="product-card">
+
+                        <!-- Product Image -->
+                        <div class="product-image">
+
+                            @if (product.ProductImage != null &&
+                                                product.ProductImage.Length > 0)
+                            {
+                                <img src="data:image/jpeg;base64,@Convert.ToBase64String(product.ProductImage)"
+                                     alt="@product.ProductName" />
+                            }
+                            else
+                            {
+                                <div class="no-image">
+                                    No Image Available
+                                </div>
+                            }
+
+                        </div>
+
+                        <!-- Product Name -->
+                        <div class="product-details">
+
+                            <h5 class="product-name">
+                                @product.ProductName
+                            </h5>
+
+                            <!-- Product Price -->
+                            <div class="product-price">
+
+                                <span class="current-price">
+                                    GH₵@product.Price.ToString("N2")
+                                </span>
+
+                                @* Add an old price here if your ViewModel
+                                   has an OriginalPrice property. *@
+
+                            </div>
+
+                        </div>
+
+                        <!-- Add to Cart -->
+                        <form asp-controller="Cart"
+                              asp-action="AddToCart"
+                              method="post"
+                              class="cart-form">
+
+                            @Html.AntiForgeryToken()
+
+                            <input type="hidden"
+                                   name="productId"
+                                   value="@product.ProductId" />
+
+                            <input type="hidden"
+                                   name="quantity"
+                                   value="1" />
+
+                            <button type="submit" class="cart-button"
+                                    title="Add to Cart">
+
+                                <svg xmlns="http://www.w3.org/2000/svg"
+                                     width="32"
+                                     height="32"
+                                     viewBox="0 0 24 24"
+                                     fill="none"
+                                     stroke="white"
+                                     stroke-width="1.8"
+                                     stroke-linecap="round"
+                                     stroke-linejoin="round">
+
+                                    <circle cx="9" cy="21" r="1" />
+                                    <circle cx="20" cy="21" r="1" />
+
+                                    <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+
+                                    <path d="M12 3v8" />
+                                    <path d="m9 8 3 3 3-3" />
+
+                                </svg>
+
+                            </button>
+
+                        </form>
+
+                    </div>
+
+                </div>
+            }
+
+        </div>
+    }
+
+</div>
+
+
+<style>
+
+    /* Main container */
+
+    .shop-container {
+        padding-left: 30px;
+        padding-right: 30px;
+    }
+
+
+    /* Product card */
+
+    .product-card {
+        background: #ffffff;
+        height: 296px;
+        position: relative;
+        border-radius: 5px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.13);
+        transition: all 0.3s ease;
+        text-align: center;
+    }
+
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 7px 18px rgba(0, 0, 0, 0.18);
+        }
+
+
+    /* Product image */
+
+    .product-image {
+        width: 100%;
+        height: 136px;
+        overflow: hidden;
+        border-radius: 5px 5px 0 0;
+        background: #ffffff;
+    }
+
+        .product-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+    .no-image {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #f5f5f5;
+        color: #888;
+    }
+
+
+    /* Product details */
+
+    .product-details {
+        padding: 15px 8px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .product-name {
+        font-family: Arial, sans-serif;
+        font-size: 16px;
+        font-weight: 800;
+        text-transform: uppercase;
+        color: #111111;
+        min-height: 40px;
+        margin-bottom: 20px;
+    }
+
+
+    /* Price */
+
+    .product-price {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        margin-top: 10px;
+        flex-wrap: wrap;
+    }
+
+    .current-price {
+        font-size: 15px;
+        color: #333333;
+        font-weight: 400;
+    }
+
+    .old-price {
+        font-size: 14px;
+        color: #888888;
+        text-decoration: line-through;
+    }
+
+
+    /* Shopping cart button */
+
+    .cart-form {
+        position: absolute;
+        bottom: -29px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 120px;
+    }
+
+    .cart-button {
+        width: 120px;
+        height: 55px;
+        border: none;
+        border-radius: 35px;
+        background: #ed0033;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+        .cart-button:hover {
+            background: #c9002b;
+            transform: scale(1.05);
+        }
+
+        .cart-button svg {
+            width: 32px;
+            height: 32px;
+        }
+
+
+    /* Mobile responsiveness */
+
+@*     @media (max-width: 576px) {
+        .shop-container
+ *@
+    {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    .product-card {
+        height: 260px;
+    }
+
+    .product-image {
+        height: 115px;
+    }
+
+    .product-name {
+        font-size: 13px;
+    }
+
+    .current-price {
+        font-size: 13px;
+    }
+
+    .cart-form,
+    .cart-button {
+        width: 90px;
+    }
+
+    .cart-button {
+        height: 45px;
+    }
+
+    }
+</style>

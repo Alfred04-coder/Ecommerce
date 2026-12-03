@@ -1,0 +1,760 @@
+﻿
+@model List<Ecommerce.ViewModels.ProductViewModel>
+
+@{
+    ViewData["Title"] = "Burger Club";
+
+    var products = Model ?? new List<Ecommerce.ViewModels.ProductViewModel>();
+
+    var featured = products
+        .Where(p => p.ProductImage != null && p.ProductImage.Length > 0)
+        .Take(4)
+        .ToList();
+
+    var hero = featured.FirstOrDefault();
+}
+
+<style>
+    :root {
+        --green: #0b382b;
+        --green-light: #174b3b;
+        --cream: #f5f0d9;
+        --orange: #e9a13b;
+        --white: #fff;
+    }
+
+    body {
+        margin: 0;
+        background: var(--green);
+        color: var(--cream);
+        font-family: Arial, Helvetica, sans-serif;
+    }
+
+    a {
+        text-decoration: none;
+    }
+
+    /* NAVIGATION */
+
+    .burger-nav {
+        background: var(--green);
+        padding: 22px 0;
+        position: relative;
+        z-index: 10;
+    }
+
+    .burger-logo {
+        font-size: 25px;
+        font-weight: 900;
+        letter-spacing: 4px;
+        color: var(--cream);
+    }
+
+    .burger-logo span {
+        color: var(--orange);
+    }
+
+    .burger-links {
+        display: flex;
+        gap: 38px;
+        justify-content: center;
+    }
+
+    .burger-links a {
+        color: var(--cream);
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .burger-links a:hover {
+        color: var(--orange);
+    }
+
+    .nav-cart {
+        background: var(--cream);
+        color: var(--green);
+        padding: 11px 19px;
+        border-radius: 30px;
+        font-size: 12px;
+        font-weight: 800;
+    }
+
+    .nav-cart:hover {
+        background: var(--orange);
+        color: var(--green);
+    }
+
+    /* HERO */
+
+    .burger-hero {
+        min-height: 570px;
+        background: var(--green);
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+    }
+
+    .hero-content {
+        position: relative;
+        z-index: 2;
+        padding: 60px 0;
+    }
+
+    .hero-kicker {
+        font-size: 15px;
+        letter-spacing: 6px;
+        font-weight: 800;
+        color: #b8c9a7;
+        margin-bottom: 12px;
+    }
+
+    .hero-title {
+        font-family: Georgia, serif;
+        font-style: italic;
+        font-size: clamp(48px, 6vw, 76px);
+        font-weight: 900;
+        line-height: .98;
+        color: var(--cream);
+        margin-bottom: 20px;
+    }
+
+    .hero-description {
+        font-size: 13px;
+        letter-spacing: 2px;
+        color: #b8c9a7;
+        margin-bottom: 30px;
+    }
+
+    .hero-button {
+        display: inline-block;
+        background: var(--orange);
+        color: #173728;
+        padding: 15px 30px;
+        border-radius: 3px;
+        font-size: 12px;
+        font-weight: 900;
+        letter-spacing: 1px;
+        transition: .2s;
+    }
+
+    .hero-button:hover {
+        background: var(--cream);
+        color: var(--green);
+    }
+
+    .hero-image-wrapper {
+        height: 460px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+    }
+
+    .hero-image {
+        width: 100%;
+        height: 440px;
+        object-fit: contain;
+        position: relative;
+        z-index: 2;
+        transition: opacity .2s ease;
+    }
+
+    .hero-circle {
+        width: 370px;
+        height: 370px;
+        border-radius: 50%;
+        background: var(--green-light);
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+    }
+
+    /* THUMBNAILS */
+
+    .hero-thumbnails {
+        display: flex;
+        gap: 12px;
+        margin-top: 40px;
+    }
+
+    .hero-thumb {
+        width: 65px;
+        height: 65px;
+        padding: 3px;
+        background: #163f30;
+        border: 1px solid transparent;
+        border-radius: 9px;
+        cursor: pointer;
+        overflow: hidden;
+    }
+
+    .hero-thumb.active {
+        border-color: var(--orange);
+    }
+
+    .hero-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 6px;
+    }
+
+    /* SECTION */
+
+    .menu-section {
+        background: #f8f5e9;
+        color: #222;
+        padding: 75px 0;
+    }
+
+    .menu-heading {
+        margin-bottom: 35px;
+    }
+
+    .menu-heading small {
+        color: #a56c25;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 3px;
+    }
+
+    .menu-heading h2 {
+        font-family: Georgia, serif;
+        font-size: 39px;
+        font-weight: 800;
+        margin-top: 10px;
+    }
+
+    .menu-heading p {
+        color: #777;
+        font-size: 13px;
+    }
+
+    /* PRODUCT CARDS */
+
+    .food-card {
+        background: white;
+        height: 100%;
+        border-radius: 5px;
+        overflow: hidden;
+        transition: .25s;
+        border: 1px solid #eee;
+    }
+
+    .food-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 12px 25px rgba(0,0,0,.09);
+    }
+
+    .food-image {
+        width: 100%;
+        height: 205px;
+        object-fit: cover;
+        background: #eee;
+    }
+
+    .food-details {
+        padding: 18px;
+    }
+
+    .food-category {
+        color: #b47a32;
+        font-size: 10px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        font-weight: 800;
+    }
+
+    .food-name {
+        font-size: 16px;
+        font-weight: 800;
+        margin: 9px 0;
+        color: #252525;
+    }
+
+    .food-description {
+        color: #888;
+        font-size: 12px;
+        min-height: 34px;
+    }
+
+    .food-price {
+        font-size: 17px;
+        font-weight: 900;
+        color: var(--green);
+    }
+
+    .food-stock {
+        font-size: 10px;
+        color: #888;
+    }
+
+    .food-add {
+        background: var(--green);
+        color: white;
+        border: none;
+        padding: 12px;
+        width: 100%;
+        border-radius: 3px;
+        margin-top: 15px;
+        font-size: 12px;
+        font-weight: 800;
+    }
+
+    .food-add:hover {
+        background: var(--orange);
+        color: var(--green);
+    }
+
+    .food-add:disabled {
+        background: #aaa;
+        color: white;
+    }
+
+    /* FOOTER */
+
+    .burger-footer {
+        background: #06291f;
+        padding: 50px 0 20px;
+        color: var(--cream);
+    }
+
+    .burger-footer h4 {
+        font-weight: 900;
+        letter-spacing: 3px;
+    }
+
+    .burger-footer p,
+    .burger-footer a {
+        font-size: 12px;
+        color: #b2c0b5;
+        line-height: 2;
+    }
+
+    .burger-footer a:hover {
+        color: var(--orange);
+    }
+
+    .footer-bottom {
+        border-top: 1px solid #315044;
+        padding-top: 20px;
+        margin-top: 30px;
+        font-size: 11px;
+        color: #9aaa9f;
+        text-align: center;
+    }
+
+    @@media(max-width: 767px) {
+        .burger-links {
+            display: none;
+        }
+
+        .burger-hero {
+            min-height: auto;
+            text-align: center;
+        }
+
+        .hero-content {
+            padding: 65px 15px 20px;
+        }
+
+        .hero-title {
+            font-size: 53px;
+        }
+
+        .hero-description {
+            font-size: 10px;
+            letter-spacing: 1px;
+        }
+
+        .hero-thumbnails {
+            justify-content: center;
+            margin-top: 25px;
+        }
+
+        .hero-image-wrapper {
+            height: 300px;
+        }
+
+        .hero-image {
+            height: 300px;
+        }
+
+        .hero-circle {
+            width: 250px;
+            height: 250px;
+        }
+
+        .menu-section {
+            padding: 50px 0;
+        }
+
+        .menu-heading h2 {
+            font-size: 30px;
+        }
+
+        .food-image {
+            height: 145px;
+        }
+
+        .food-details {
+            padding: 12px;
+        }
+    }
+</style>
+
+
+<!-- NAVIGATION -->
+
+<header class="burger-nav">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center">
+
+            <a asp-controller="Home"
+               asp-action="Index"
+               class="burger-logo">
+                MUMM<span>'YS</span> FOOD
+            </a>
+
+            <nav class="burger-links">
+                <a asp-controller="Home" asp-action="Index">Home</a>
+                <a href="Shop">Menu</a>
+                <a href="#about">About</a>
+                <a href="#menu">Shop</a>
+            </nav>
+
+            <a asp-controller="Cart"
+               asp-action="Index"
+               class="nav-cart">
+                <i class="fas fa-shopping-bag me-2"></i>
+                Cart (@(ViewBag.CartCount ?? 0))
+            </a>
+
+        </div>
+    </div>
+</header>
+
+
+<!-- HERO -->
+
+<section class="burger-hero">
+
+    <div class="container">
+
+        <div class="row align-items-center">
+
+            <div class="col-md-6">
+
+                <div class="hero-content">
+
+                    <div class="hero-kicker">
+                        THE ULTIMATE
+                    </div>
+
+                    <h1 class="hero-title" id="heroTitle">
+                       MUMMY'S FOOD
+                    </h1>
+
+                    <p class="hero-description" id="heroDescription">
+                        Savor the Flavor, Join the Club!
+                    </p>
+
+                    <a href="#menu" class="hero-button">
+                        EXPLORE OUR MENU
+                        <i class="fas fa-arrow-right ms-2"></i>
+                    </a>
+
+                    <div class="hero-thumbnails">
+
+                        @foreach (var product in featured)
+                        {
+                            var image = Convert.ToBase64String(product.ProductImage);
+
+                            <button type="button"
+                                    class="hero-thumb @(product == hero ? "active" : "")"
+                                    data-name="@product.ProductName"
+                                    data-price="GH₵@product.Price.ToString("N2")"
+                                    data-image="data:image/jpeg;base64,@image"
+                                    aria-label="View @product.ProductName">
+
+                                <img src="data:image/jpeg;base64,@image"
+                                     alt="@product.ProductName" />
+
+                            </button>
+                        }
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="col-md-6">
+
+                <div class="hero-image-wrapper">
+
+                    <div class="hero-circle"></div>
+
+                    @if (hero != null)
+                    {
+                        <img id="heroImage"
+                             class="hero-image"
+                             src="data:image/jpeg;base64,@Convert.ToBase64String(hero.ProductImage)"
+                             alt="@hero.ProductName" />
+                    }
+                    else
+                    {
+                        <div class="text-center">
+                            <i class="fas fa-hamburger fa-5x"
+                               style="color:#f5f0d9;"></i>
+                        </div>
+                    }
+
+                </div>
+
+                <div class="text-center pb-3" id="heroProductPrice"
+                     style="font-weight:800;color:#f5f0d9;">
+                    @(hero == null ? "" : "GH₵" + hero.Price.ToString("N2"))
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- MENU -->
+
+<section class="menu-section" id="menu">
+
+    <div class="container">
+
+        <div class="menu-heading text-center">
+
+            <small>FRESH FROM OUR KITCHEN</small>
+
+            <h2>Explore Our Menu</h2>
+
+            <p>Discover your favourites and find something delicious.</p>
+
+        </div>
+
+        <div class="row g-4">
+
+            @foreach (var product in products)
+            {
+                <div class="col-6 col-md-4 col-lg-3">
+
+                    <div class="food-card">
+
+                        @if (product.ProductImage != null &&
+                             product.ProductImage.Length > 0)
+                        {
+                            <img class="food-image"
+                                 src="data:image/jpeg;base64,@Convert.ToBase64String(product.ProductImage)"
+                                 alt="@product.ProductName"
+                                 loading="lazy" />
+                        }
+                        else
+                        {
+                            <div class="food-image d-flex align-items-center
+                                        justify-content-center">
+                                <i class="fas fa-hamburger fa-3x text-muted"></i>
+                            </div>
+                        }
+
+                        <div class="food-details">
+
+                            <div class="food-category">
+                                @product.CategoryName
+                            </div>
+
+                            <h5 class="food-name">
+                                @product.ProductName
+                            </h5>
+
+                            <p class="food-description">
+                                @product.Description
+                            </p>
+
+                            <div class="d-flex justify-content-between
+                                        align-items-center">
+
+                                <span class="food-price">
+                                    GH₵@product.Price.ToString("N2")
+                                </span>
+
+                                <span class="food-stock">
+                                    @product.QuantityInStock left
+                                </span>
+
+                            </div>
+
+                            <form asp-controller="Cart"
+                                  asp-action="AddToCart"
+                                  method="post">
+
+                                @Html.AntiForgeryToken()
+
+                                <input type="hidden"
+                                       name="productId"
+                                       value="@product.ProductId" />
+
+                                <input type="hidden"
+                                       name="quantity"
+                                       value="1" />
+
+                                <button type="submit"
+                                        class="food-add"
+                                        disabled="@(product.QuantityInStock <= 0)">
+
+                                    @if (product.QuantityInStock <= 0)
+                                    {
+                                        <span>Out of Stock</span>
+                                    }
+                                    else
+                                    {
+                                        <i class="fas fa-shopping-bag me-2"></i>
+                                        <span>Add to Cart</span>
+                                    }
+
+                                </button>
+
+                            </form>
+
+                        </div>
+
+                    </div>
+
+                </div>
+            }
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- ABOUT -->
+
+<section id="about" class="py-5"
+         style="background:#0b382b;">
+
+    <div class="container text-center py-4">
+
+        <div style="color:#b8c9a7;font-size:12px;
+                    letter-spacing:4px;font-weight:800;">
+            WELCOME TO BURGER CLUB
+        </div>
+
+        <h2 class="mt-3"
+            style="font-family:Georgia,serif;font-style:italic;
+                   font-size:38px;font-weight:800;">
+            Savor the Flavor.
+        </h2>
+
+        <p class="mx-auto mt-3"
+           style="max-width:550px;color:#b8c9a7;font-size:13px;
+                  line-height:2;">
+            Find your favourites, explore our menu and enjoy
+            a convenient way to shop.
+        </p>
+
+    </div>
+
+</section>
+
+
+<!-- FOOTER -->
+
+<footer class="burger-footer">
+
+    <div class="container">
+
+        <div class="row g-4">
+
+            <div class="col-md-5">
+
+                <h4>BURGER CLUB</h4>
+
+                <p>
+                    Savor the Flavor, Join the Club!
+                </p>
+
+            </div>
+
+            <div class="col-6 col-md-3">
+
+                <h6>EXPLORE</h6>
+
+                <a asp-controller="Home" asp-action="Index">Home</a>
+                <a href="#menu">Our Menu</a>
+                <a href="#about">About Us</a>
+
+            </div>
+
+            <div class="col-6 col-md-4">
+
+                <h6>YOUR ACCOUNT</h6>
+
+                <a asp-controller="Cart" asp-action="Index">Shopping Cart</a>
+
+                <a asp-controller="OrderManagement"
+                   asp-action="Index">Order History</a>
+
+            </div>
+
+        </div>
+
+        <div class="footer-bottom">
+            &copy; @DateTime.Now.Year Burger Club. All Rights Reserved.
+        </div>
+
+    </div>
+
+</footer>
+
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const thumbnails = document.querySelectorAll(".hero-thumb");
+        const heroImage = document.getElementById("heroImage");
+        const heroTitle = document.getElementById("heroTitle");
+        const heroPrice = document.getElementById("heroProductPrice");
+
+        thumbnails.forEach(function (thumb) {
+
+            thumb.addEventListener("click", function () {
+
+                thumbnails.forEach(function (item) {
+                    item.classList.remove("active");
+                });
+
+                this.classList.add("active");
+
+                if (heroImage) {
+                    heroImage.style.opacity = "0";
+
+                    setTimeout(() => {
+                        heroImage.src = this.dataset.image;
+                        heroImage.alt = this.dataset.name;
+                        heroImage.style.opacity = "1";
+                    }, 150);
+                }
+
+                heroTitle.textContent = this.dataset.name;
+                heroPrice.textContent = this.dataset.price;
+
+            });
+
+        });
+
+    });
+</script>
